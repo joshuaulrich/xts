@@ -56,6 +56,13 @@
 #' a time component into one with just a date index, since the time component
 #' is often of little value in lower frequency series.
 #' 
+#' By default (`na.rm = NULL`), rows containing missing values are removed via
+#' `na.omit()` before aggregation, with a warning. Set `na.rm = TRUE` to remove
+#' them silently, or `na.rm = FALSE` to keep them. With `na.rm = FALSE` and
+#' `OHLC = TRUE`, `NA` values propagate in `High`, `Low`, and `Volume`, while
+#' `Open`, `Close`, and `Adjusted` reflect the first or last observation of
+#' each period.
+#' 
 #' @param x A univariate or OHLC type time-series object.
 #' @param period Period to convert to. See details.
 #' @param indexAt Convert final index to new class or date. See details.
@@ -65,12 +72,7 @@
 #' @param name Override column names?
 #' @param OHLC Should an OHLC object be returned? (only `OHLC = TRUE`
 #'   currently supported)
-#' @param na.rm Logical indicating whether rows containing missing values
-#'   should be removed before aggregation. When `NULL` (the default), missing
-#'   values are removed with a warning. Set `na.rm = TRUE` to remove missing
-#'   values silently, or `na.rm = FALSE` to keep them (with `OHLC = TRUE`,
-#'   `NA` values propagate in `High`, `Low`, and `Volume`, while `Open`,
-#'   `Close`, and `Adjusted` take the period's first or last observation).
+#' @param na.rm Should missing values be removed before aggregation? See details.
 #' @param \dots Additional arguments.
 #' 
 #' @return An object of the original type, with new periodicity.
@@ -112,6 +114,12 @@
 #' 
 #' str(to.monthly(samplexts))
 #' str(to.monthly(sample_matrix))
+#' 
+#' # Handling missing values with na.rm
+#' sample_na <- samplexts
+#' sample_na[2, c("Open", "High")] <- NA
+#' to.monthly(sample_na, na.rm = TRUE)   # remove rows with NA silently
+#' to.monthly(sample_na, na.rm = FALSE)  # Open uses row 1; High becomes NA
 #' 
 to.period <- to_period <- function(x, period='months', k=1, indexAt=NULL, name=NULL, OHLC=TRUE, na.rm=NULL, ...) {
   if(missing(name)) name <- deparse(substitute(x))
