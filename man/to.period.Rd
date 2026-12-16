@@ -67,7 +67,9 @@ seconds).}
 \item{OHLC}{Should an OHLC object be returned? (only \code{OHLC = TRUE}
 currently supported)}
 
-\item{na.rm}{Should missing values be removed before aggregation? See details.}
+\item{na.rm}{Should missing values be removed via \code{\link[stats:na.omit]{stats::na.omit()}} before
+aggregation? \code{NULL} (the default) removes them with a warning; \code{TRUE}
+removes them silently; \code{FALSE} retains them. See details.}
 
 \item{\dots}{Additional arguments.}
 
@@ -113,12 +115,9 @@ Setting \code{drop.time = TRUE} (the default) will convert a series that include
 a time component into one with just a date index, since the time component
 is often of little value in lower frequency series.
 
-By default (\code{na.rm = NULL}), rows containing missing values are removed via
-\code{\link[stats:na.omit]{stats::na.omit()}} before aggregation, with a warning. Set \code{na.rm = TRUE} to remove
-them silently, or \code{na.rm = FALSE} to keep them. With \code{na.rm = FALSE} and
-\code{OHLC = TRUE}, \code{NA} values propagate in \code{High}, \code{Low}, and \code{Volume}, while
-\code{Open}, \code{Close}, and \code{Adjusted} reflect the first or last observation of
-each period.
+When \code{na.rm = FALSE} and \code{OHLC = TRUE}, \code{NA} values propagate in \code{High},
+\code{Low}, and \code{Volume}, while \code{Open}, \code{Close}, and \code{Adjusted} reflect the first
+or last observation of each period.
 }
 \note{
 In order for this function to work properly on OHLC data, it is

@@ -56,12 +56,9 @@
 #' a time component into one with just a date index, since the time component
 #' is often of little value in lower frequency series.
 #' 
-#' By default (`na.rm = NULL`), rows containing missing values are removed via
-#' [stats::na.omit()] before aggregation, with a warning. Set `na.rm = TRUE` to remove
-#' them silently, or `na.rm = FALSE` to keep them. With `na.rm = FALSE` and
-#' `OHLC = TRUE`, `NA` values propagate in `High`, `Low`, and `Volume`, while
-#' `Open`, `Close`, and `Adjusted` reflect the first or last observation of
-#' each period.
+#' When `na.rm = FALSE` and `OHLC = TRUE`, `NA` values propagate in `High`,
+#' `Low`, and `Volume`, while `Open`, `Close`, and `Adjusted` reflect the first
+#' or last observation of each period.
 #' 
 #' @param x A univariate or OHLC type time-series object.
 #' @param period Period to convert to. See details.
@@ -72,7 +69,9 @@
 #' @param name Override column names?
 #' @param OHLC Should an OHLC object be returned? (only `OHLC = TRUE`
 #'   currently supported)
-#' @param na.rm Should missing values be removed before aggregation? See details.
+#' @param na.rm Should missing values be removed via [stats::na.omit()] before
+#'   aggregation? `NULL` (the default) removes them with a warning; `TRUE`
+#'   removes them silently; `FALSE` retains them. See details.
 #' @param \dots Additional arguments.
 #' 
 #' @return An object of the original type, with new periodicity.
