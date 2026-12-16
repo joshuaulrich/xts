@@ -77,11 +77,11 @@ dates_u <- as.Date(c(
   "2020-05-01", "2020-05-02", "2020-05-03"
 ))
 xu <- xts(c(
-  NA_real_, 10, 20,
-  10, NA_real_, 20,
-  10, 20, NA_real_,
+  NA_real_,       10, 20,
+        10, NA_real_, 20,
+        10,       20, NA_real_,
   NA_real_, NA_real_, NA_real_,
-  12, 18, 15
+        12,       18, 15
 ), dates_u)
 res_u <- to.period(xu, "months", name = NULL, na.rm = FALSE)
 exp_u <- xts(
@@ -116,10 +116,10 @@ dates_s <- as.Date(c(
   "2020-04-01", "2020-04-02", "2020-04-03"
 ))
 xs <- xts(c(
-  10, NaN, 20,
-  NaN, NA_real_, 20,
-  NA_real_, NaN, 20,
-  -Inf, 10, Inf
+        10,      NaN, 20,
+       NaN, NA_real_, 20,
+  NA_real_,      NaN, 20,
+      -Inf,       10, Inf
 ), dates_s)
 res_s <- to.period(xs, "months", name = NULL, na.rm = FALSE)
 expect_identical(as.numeric(res_s[1, c("Open", "Close")]), c(10, 20), info = info_msg)
@@ -135,11 +135,11 @@ expect_true(is.na(res_s[3, "Low"])  && !is.nan(res_s[3, "Low"]),  info = info_ms
 expect_identical(as.numeric(res_s[4, ]), c(-Inf, Inf, -Inf, Inf), info = info_msg)
 
 xi <- xts(c(
-  NA_integer_, 10L, 20L,
-  10L, NA_integer_, 20L,
-  10L, 20L, NA_integer_,
+  NA_integer_,         10L, 20L,
+          10L, NA_integer_, 20L,
+          10L,         20L, NA_integer_,
   NA_integer_, NA_integer_, NA_integer_,
-  12L, 18L, 15L
+          12L,         18L, 15L
 ), dates_u)
 res_i <- to.period(xi, "months", name = NULL, na.rm = FALSE)
 exp_i <- xts(
@@ -164,21 +164,21 @@ ohlcva_d <- xts(
   matrix(
     c(
       # Month 1: only middle Volume is NA
-      10, 12,  9, 11, 100,       11,
-      11, 15, 10, 14, NA_real_,  14,
-      14, 16, 13, 15, 200,       15,
+      10, 12,  9, 11, 100,      11,
+      11, 15, 10, 14, NA_real_, 14,
+      14, 16, 13, 15, 200,      15,
       # Month 2: middle Open/Close/Adjusted are NA (not period endpoints)
-      20, 22, 19, 21, 50,        21,
-      NA, 25, 18, NA, 60,        NA,
-      24, 26, 20, 25, 70,        25,
+      20, 22, 19, 21, 50,       21,
+      NA, 25, 18, NA, 60,       NA,
+      24, 26, 20, 25, 70,       25,
       # Month 3: High NA on day 1, Adjusted NA on day 3
-      30, NA, 28, 31, 10,        31,
-      31, 35, 29, 32, 20,        32,
-      32, 34, 27, 33, 30,        NA,
+      30, NA, 28, 31, 10,       31,
+      31, 35, 29, 32, 20,       32,
+      32, 34, 27, 33, 30,       NA,
       # Month 4: NaN in Volume
-      40, 42, 39, 41, 10,        41,
-      41, 45, 40, 44, NaN,       44,
-      44, 46, 43, 45, 20,        45
+      40, 42, 39, 41, 10,       41,
+      41, 45, 40, 44, NaN,      44,
+      44, 46, 43, 45, 20,       45
     ),
     ncol = 6, byrow = TRUE,
     dimnames = list(NULL, c("Open", "High", "Low", "Close", "Volume", "Adjusted"))
