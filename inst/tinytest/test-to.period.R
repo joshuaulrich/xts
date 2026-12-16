@@ -134,7 +134,8 @@ exp_s <- xts(
   ),
   as.Date(c("2020-01-03", "2020-02-03", "2020-03-03", "2020-04-03"))
 )
-# identical() distinguishes NA_real_ from NaN (NA dominates NaN in High/Low)
+
+# NA dominates NaN in High/Low
 expect_identical(res_s, exp_s,
                  info = "na.rm = FALSE handles NaN, NA + NaN, and Inf/-Inf for double")
 
