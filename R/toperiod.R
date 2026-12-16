@@ -65,6 +65,12 @@
 #' @param name Override column names?
 #' @param OHLC Should an OHLC object be returned? (only `OHLC = TRUE`
 #'   currently supported)
+#' @param na.rm Logical indicating whether rows containing missing values
+#'   should be removed before aggregation. When `NULL` (the default), missing
+#'   values are removed with a warning. Set `na.rm = TRUE` to remove missing
+#'   values silently, or `na.rm = FALSE` to keep them (with `OHLC = TRUE`,
+#'   `NA` values propagate in `High`, `Low`, and `Volume`, while `Open`,
+#'   `Close`, and `Adjusted` take the period's first or last observation).
 #' @param \dots Additional arguments.
 #' 
 #' @return An object of the original type, with new periodicity.
@@ -107,7 +113,7 @@
 #' str(to.monthly(samplexts))
 #' str(to.monthly(sample_matrix))
 #' 
-to.period <- to_period <- function(x, period='months', k=1, indexAt=NULL, name=NULL, OHLC=TRUE, ...) {
+to.period <- to_period <- function(x, period='months', k=1, indexAt=NULL, name=NULL, OHLC=TRUE, na.rm=NULL, ...) {
   if(missing(name)) name <- deparse(substitute(x))
 
   xo <- x
@@ -116,9 +122,15 @@ to.period <- to_period <- function(x, period='months', k=1, indexAt=NULL, name=N
   if(NROW(x)==0 || NCOL(x)==0)
     stop(sQuote("x")," contains no data")
 
-  if(any(is.na(x))) {
+  if(!is.null(na.rm) && (!is.logical(na.rm) || length(na.rm) != 1L || is.na(na.rm)))
+    stop("'na.rm' must be NULL, TRUE, or FALSE")
+
+  if((is.null(na.rm) || na.rm) && anyNA(x)) {
     x <- na.omit(x)
-    warning("missing values removed from data")
+    if(is.null(na.rm))
+      warning("missing values removed from data")
+    if(NROW(x)==0)
+      stop(sQuote("x")," contains no data")
   }
 
   if(is.character(period)) {

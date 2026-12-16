@@ -24,6 +24,7 @@ to.period(
   indexAt = NULL,
   name = NULL,
   OHLC = TRUE,
+  na.rm = NULL,
   ...
 )
 
@@ -65,6 +66,13 @@ seconds).}
 
 \item{OHLC}{Should an OHLC object be returned? (only \code{OHLC = TRUE}
 currently supported)}
+
+\item{na.rm}{Logical indicating whether rows containing missing values
+should be removed before aggregation. When \code{NULL} (the default), missing
+values are removed with a warning. Set \code{na.rm = TRUE} to remove missing
+values silently, or \code{na.rm = FALSE} to keep them (with \code{OHLC = TRUE},
+\code{NA} values propagate in \code{High}, \code{Low}, and \code{Volume}, while \code{Open},
+\code{Close}, and \code{Adjusted} take the period's first or last observation).}
 
 \item{\dots}{Additional arguments.}
 
