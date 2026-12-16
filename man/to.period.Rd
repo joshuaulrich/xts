@@ -114,7 +114,7 @@ a time component into one with just a date index, since the time component
 is often of little value in lower frequency series.
 
 By default (\code{na.rm = NULL}), rows containing missing values are removed via
-\code{na.omit()} before aggregation, with a warning. Set \code{na.rm = TRUE} to remove
+\code{\link[stats:na.omit]{stats::na.omit()}} before aggregation, with a warning. Set \code{na.rm = TRUE} to remove
 them silently, or \code{na.rm = FALSE} to keep them. With \code{na.rm = FALSE} and
 \code{OHLC = TRUE}, \code{NA} values propagate in \code{High}, \code{Low}, and \code{Volume}, while
 \code{Open}, \code{Close}, and \code{Adjusted} reflect the first or last observation of

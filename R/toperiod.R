@@ -57,7 +57,7 @@
 #' is often of little value in lower frequency series.
 #' 
 #' By default (`na.rm = NULL`), rows containing missing values are removed via
-#' `na.omit()` before aggregation, with a warning. Set `na.rm = TRUE` to remove
+#' [stats::na.omit()] before aggregation, with a warning. Set `na.rm = TRUE` to remove
 #' them silently, or `na.rm = FALSE` to keep them. With `na.rm = FALSE` and
 #' `OHLC = TRUE`, `NA` values propagate in `High`, `Low`, and `Volume`, while
 #' `Open`, `Close`, and `Adjusted` reflect the first or last observation of
