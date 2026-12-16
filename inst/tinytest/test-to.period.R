@@ -242,7 +242,7 @@ expect_identical(res_ohlcv_i, exp_ohlcv_i,
 
 info_msg <- "integer Volume overflow warns and returns NA_integer_ unless NA is present"
 ohlcv_ovf <- ohlcv_i[1:3, ]
-ohlcv_ovf[, "Volume"] <- c(2000000000L, 2000000000L, 1L)
+ohlcv_ovf[, "Volume"] <- c(.Machine$integer.max, 1L, 0L)
 expect_warning(
   res_ovf <- to.period(ohlcv_ovf, "months", name = NULL, na.rm = FALSE),
   pattern = "integer overflow in Volume", fixed = TRUE,
@@ -251,7 +251,7 @@ expect_warning(
 expect_identical(as.integer(res_ovf[, "Volume"]), NA_integer_, info = info_msg)
 
 ohlcv_neg_ovf <- ohlcv_i[1:3, ]
-ohlcv_neg_ovf[, "Volume"] <- c(-2147483647L, -1L, 0L)
+ohlcv_neg_ovf[, "Volume"] <- c(-.Machine$integer.max, -1L, 0L)
 expect_warning(
   res_neg_ovf <- to.period(ohlcv_neg_ovf, "months", name = NULL, na.rm = FALSE),
   pattern = "integer overflow in Volume", fixed = TRUE,
@@ -260,7 +260,7 @@ expect_warning(
 expect_identical(as.integer(res_neg_ovf[, "Volume"]), NA_integer_, info = info_msg)
 
 ohlcv_ovf_na <- ohlcv_i[1:3, ]
-ohlcv_ovf_na[, "Volume"] <- c(2000000000L, 2000000000L, NA_integer_)
+ohlcv_ovf_na[, "Volume"] <- c(.Machine$integer.max, 1L, NA_integer_)
 expect_silent(
   res_ovf_na <- to.period(ohlcv_ovf_na, "months", name = NULL, na.rm = FALSE),
   info = info_msg
