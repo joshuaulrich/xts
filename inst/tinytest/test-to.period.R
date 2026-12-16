@@ -108,7 +108,6 @@ exp_u_start <- xts(
 expect_identical(res_u_start, exp_u_start,
                  info = "na.rm = FALSE with indexAt = 'startof' preserves leading NA timestamp")
 
-info_msg <- "na.rm = FALSE handles NaN, NA + NaN, and Inf/-Inf for double"
 dates_s <- as.Date(c(
   "2020-01-01", "2020-01-02", "2020-01-03",
   "2020-02-01", "2020-02-02", "2020-02-03",
@@ -122,17 +121,22 @@ xs <- xts(c(
       -Inf,       10, Inf
 ), dates_s)
 res_s <- to.period(xs, "months", name = NULL, na.rm = FALSE)
-expect_identical(as.numeric(res_s[1, c("Open", "Close")]), c(10, 20), info = info_msg)
-expect_true(is.nan(res_s[1, "High"]) && is.nan(res_s[1, "Low"]), info = info_msg)
-# NA dominates NaN in High/Low (matching base R max()/min())
-expect_true(is.nan(res_s[2, "Open"]), info = info_msg)
-expect_true(is.na(res_s[2, "High"]) && !is.nan(res_s[2, "High"]), info = info_msg)
-expect_true(is.na(res_s[2, "Low"])  && !is.nan(res_s[2, "Low"]),  info = info_msg)
-expect_identical(as.numeric(res_s[2, "Close"]), 20, info = info_msg)
-expect_true(is.na(res_s[3, "Open"]) && !is.nan(res_s[3, "Open"]), info = info_msg)
-expect_true(is.na(res_s[3, "High"]) && !is.nan(res_s[3, "High"]), info = info_msg)
-expect_true(is.na(res_s[3, "Low"])  && !is.nan(res_s[3, "Low"]),  info = info_msg)
-expect_identical(as.numeric(res_s[4, ]), c(-Inf, Inf, -Inf, Inf), info = info_msg)
+exp_s <- xts(
+  matrix(
+    c(
+            10,      NaN,      NaN,  20,
+           NaN, NA_real_, NA_real_,  20,
+      NA_real_, NA_real_, NA_real_,  20,
+          -Inf,      Inf,     -Inf, Inf
+    ),
+    ncol = 4, byrow = TRUE,
+    dimnames = list(NULL, c("Open", "High", "Low", "Close"))
+  ),
+  as.Date(c("2020-01-03", "2020-02-03", "2020-03-03", "2020-04-03"))
+)
+# identical() distinguishes NA_real_ from NaN (NA dominates NaN in High/Low)
+expect_identical(res_s, exp_s,
+                 info = "na.rm = FALSE handles NaN, NA + NaN, and Inf/-Inf for double")
 
 xi <- xts(c(
   NA_integer_,         10L, 20L,
@@ -159,7 +163,6 @@ exp_i <- xts(
 expect_identical(res_i, exp_i,
                  info = "na.rm = FALSE on univariate integer with NA_integer_")
 
-info_msg <- "na.rm = FALSE propagates NA/NaN per column for double OHLCVA"
 ohlcva_d <- xts(
   matrix(
     c(
@@ -199,9 +202,8 @@ exp_ohlcva <- xts(
   ),
   as.Date(c("2020-01-03", "2020-02-03", "2020-03-03", "2020-04-03"))
 )
-expect_identical(res_ohlcva, exp_ohlcva, info = info_msg)
-expect_true(is.na(res_ohlcva[1, "Volume"]) && !is.nan(res_ohlcva[1, "Volume"]), info = info_msg)
-expect_true(is.nan(res_ohlcva[4, "Volume"]), info = info_msg)
+expect_identical(res_ohlcva, exp_ohlcva,
+                 info = "na.rm = FALSE propagates NA/NaN per column for double OHLCVA")
 
 dates_6 <- as.Date(c(
   "2020-01-01", "2020-01-02", "2020-01-03",
@@ -322,7 +324,7 @@ expect_identical(res_mo_true, res_mo_null, info = info_msg)
 info_msg <- "na.rm = FALSE preserves matrix class and propagates NA"
 m_na <- sample_matrix
 m_na[2, "High"] <- NA_real_
+exp_mat <- to.monthly(sample_matrix, name = "m_na")
+exp_mat[1, "m_na.High"] <- NA_real_
 expect_silent(res_mat <- to.monthly(m_na, na.rm = FALSE), info = info_msg)
-expect_true(is.matrix(res_mat), info = info_msg)
-expect_true(is.na(res_mat[1, "m_na.High"]), info = info_msg)
-expect_false(is.na(res_mat[1, "m_na.Open"]), info = info_msg)
+expect_identical(res_mat, exp_mat, info = info_msg)
