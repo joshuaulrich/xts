@@ -24,3 +24,308 @@ expect_warning(to.period(x, ep, k = 2),
                info = "'k' is ignored when endpoints are provided")
 expect_warning(to.period(x, ep, indexAt = ""),
                info = "'indexAt' is ignored when endpoints are provided")
+
+info_msg <- "'na.rm' must be NULL, TRUE, or FALSE"
+expect_error(to.period(x, "months", na.rm = NA),
+             pattern = "'na.rm' must be NULL, TRUE, or FALSE", fixed = TRUE,
+             info = info_msg)
+expect_error(to.period(x, "months", na.rm = logical()),
+             pattern = "'na.rm' must be NULL, TRUE, or FALSE", fixed = TRUE,
+             info = info_msg)
+expect_error(to.period(x, "months", na.rm = c(TRUE, FALSE)),
+             pattern = "'na.rm' must be NULL, TRUE, or FALSE", fixed = TRUE,
+             info = info_msg)
+expect_error(to.period(x, "months", na.rm = 1),
+             pattern = "'na.rm' must be NULL, TRUE, or FALSE", fixed = TRUE,
+             info = info_msg)
+expect_error(to.period(x, "months", na.rm = "TRUE"),
+             pattern = "'na.rm' must be NULL, TRUE, or FALSE", fixed = TRUE,
+             info = info_msg)
+
+info_msg <- "na.rm warning and silence behavior when data contain NAs"
+x_na <- x
+x_na[2, 1] <- NA_real_
+expect_warning(y_default <- to.period(x_na, "months", name = "x"),
+               pattern = "missing values removed from data", fixed = TRUE,
+               info = info_msg)
+expect_warning(y_null <- to.period(x_na, "months", name = "x", na.rm = NULL),
+               pattern = "missing values removed from data", fixed = TRUE,
+               info = info_msg)
+expect_silent(y_true <- to.period(x_na, "months", name = "x", na.rm = TRUE),
+              info = info_msg)
+expect_silent(y_false <- to.period(x_na, "months", name = "x", na.rm = FALSE),
+              info = info_msg)
+expect_identical(y_default, y_null, info = info_msg)
+expect_identical(y_default, y_true, info = info_msg)
+
+info_msg <- "na.rm is silent when data contain no NAs"
+expect_silent(y_clean_null <- to.period(x, "months", name = "x", na.rm = NULL),
+              info = info_msg)
+expect_silent(y_clean_true <- to.period(x, "months", name = "x", na.rm = TRUE),
+              info = info_msg)
+expect_silent(y_clean_false <- to.period(x, "months", name = "x", na.rm = FALSE),
+              info = info_msg)
+expect_identical(y_clean_null, y_clean_true, info = info_msg)
+expect_identical(y_clean_null, y_clean_false, info = info_msg)
+
+info_msg <- "na.rm = FALSE on univariate double with NA in various positions"
+dates_u <- as.Date(c(
+  "2020-01-01", "2020-01-02", "2020-01-03",
+  "2020-02-01", "2020-02-02", "2020-02-03",
+  "2020-03-01", "2020-03-02", "2020-03-03",
+  "2020-04-01", "2020-04-02", "2020-04-03",
+  "2020-05-01", "2020-05-02", "2020-05-03"
+))
+xu <- xts(c(
+  NA_real_,       10, 20,
+        10, NA_real_, 20,
+        10,       20, NA_real_,
+  NA_real_, NA_real_, NA_real_,
+        12,       18, 15
+), dates_u)
+res_u <- to.period(xu, "months", name = NULL, na.rm = FALSE)
+exp_u <- xts(
+  matrix(
+    c(
+      NA_real_, NA_real_, NA_real_, 20,
+      10,       NA_real_, NA_real_, 20,
+      10,       NA_real_, NA_real_, NA_real_,
+      NA_real_, NA_real_, NA_real_, NA_real_,
+      12,       18,       12,       15
+    ),
+    ncol = 4, byrow = TRUE,
+    dimnames = list(NULL, c("Open", "High", "Low", "Close"))
+  ),
+  as.Date(c("2020-01-03", "2020-02-03", "2020-03-03", "2020-04-03", "2020-05-03"))
+)
+expect_identical(res_u, exp_u, info = info_msg)
+
+res_u_start <- to.period(xu, "months", indexAt = "startof", name = NULL, na.rm = FALSE)
+exp_u_start <- xts(
+  coredata(exp_u),
+  as.Date(c("2020-01-01", "2020-02-01", "2020-03-01", "2020-04-01", "2020-05-01"))
+)
+expect_identical(res_u_start, exp_u_start,
+                 info = "na.rm = FALSE with indexAt = 'startof' preserves leading NA timestamp")
+
+dates_s <- as.Date(c(
+  "2020-01-01", "2020-01-02", "2020-01-03",
+  "2020-02-01", "2020-02-02", "2020-02-03",
+  "2020-03-01", "2020-03-02", "2020-03-03",
+  "2020-04-01", "2020-04-02", "2020-04-03"
+))
+xs <- xts(c(
+        10,      NaN, 20,
+       NaN, NA_real_, 20,
+  NA_real_,      NaN, 20,
+      -Inf,       10, Inf
+), dates_s)
+res_s <- to.period(xs, "months", name = NULL, na.rm = FALSE)
+exp_s <- xts(
+  matrix(
+    c(
+            10,      NaN,      NaN,  20,
+           NaN, NA_real_, NA_real_,  20,
+      NA_real_, NA_real_, NA_real_,  20,
+          -Inf,      Inf,     -Inf, Inf
+    ),
+    ncol = 4, byrow = TRUE,
+    dimnames = list(NULL, c("Open", "High", "Low", "Close"))
+  ),
+  as.Date(c("2020-01-03", "2020-02-03", "2020-03-03", "2020-04-03"))
+)
+
+# NA dominates NaN in High/Low
+expect_identical(res_s, exp_s,
+                 info = "na.rm = FALSE handles NaN, NA + NaN, and Inf/-Inf for double")
+
+xi <- xts(c(
+  NA_integer_,         10L, 20L,
+          10L, NA_integer_, 20L,
+          10L,         20L, NA_integer_,
+  NA_integer_, NA_integer_, NA_integer_,
+          12L,         18L, 15L
+), dates_u)
+res_i <- to.period(xi, "months", name = NULL, na.rm = FALSE)
+exp_i <- xts(
+  matrix(
+    c(
+      NA_integer_, NA_integer_, NA_integer_, 20L,
+      10L,         NA_integer_, NA_integer_, 20L,
+      10L,         NA_integer_, NA_integer_, NA_integer_,
+      NA_integer_, NA_integer_, NA_integer_, NA_integer_,
+      12L,         18L,         12L,         15L
+    ),
+    ncol = 4, byrow = TRUE,
+    dimnames = list(NULL, c("Open", "High", "Low", "Close"))
+  ),
+  as.Date(c("2020-01-03", "2020-02-03", "2020-03-03", "2020-04-03", "2020-05-03"))
+)
+expect_identical(res_i, exp_i,
+                 info = "na.rm = FALSE on univariate integer with NA_integer_")
+
+ohlcva_d <- xts(
+  matrix(
+    c(
+      # Month 1: only middle Volume is NA
+      10, 12,  9, 11, 100,      11,
+      11, 15, 10, 14, NA_real_, 14,
+      14, 16, 13, 15, 200,      15,
+      # Month 2: middle Open/Close/Adjusted are NA (not period endpoints)
+      20, 22, 19, 21, 50,       21,
+      NA, 25, 18, NA, 60,       NA,
+      24, 26, 20, 25, 70,       25,
+      # Month 3: High NA on day 1, Adjusted NA on day 3
+      30, NA, 28, 31, 10,       31,
+      31, 35, 29, 32, 20,       32,
+      32, 34, 27, 33, 30,       NA,
+      # Month 4: NaN in Volume
+      40, 42, 39, 41, 10,       41,
+      41, 45, 40, 44, NaN,      44,
+      44, 46, 43, 45, 20,       45
+    ),
+    ncol = 6, byrow = TRUE,
+    dimnames = list(NULL, c("Open", "High", "Low", "Close", "Volume", "Adjusted"))
+  ),
+  dates_s
+)
+res_ohlcva <- to.period(ohlcva_d, "months", name = NULL, na.rm = FALSE)
+exp_ohlcva <- xts(
+  matrix(
+    c(
+      10, 16,       9,  15, NA_real_, 15,
+      20, 26,       18, 25, 180,      25,
+      30, NA_real_, 27, 33, 60,       NA_real_,
+      40, 46,       39, 45, NaN,      45
+    ),
+    ncol = 6, byrow = TRUE,
+    dimnames = list(NULL, c("Open", "High", "Low", "Close", "Volume", "Adjusted"))
+  ),
+  as.Date(c("2020-01-03", "2020-02-03", "2020-03-03", "2020-04-03"))
+)
+expect_identical(res_ohlcva, exp_ohlcva,
+                 info = "na.rm = FALSE propagates NA/NaN per column for double OHLCVA")
+
+dates_6 <- as.Date(c(
+  "2020-01-01", "2020-01-02", "2020-01-03",
+  "2020-02-01", "2020-02-02", "2020-02-03"
+))
+ohlcv_i <- xts(
+  matrix(
+    c(
+      10L, 12L,         9L,          11L, 100L,
+      11L, 15L,         10L,         14L, NA_integer_,
+      14L, 16L,         13L,         15L, 200L,
+      20L, 22L,         19L,         21L, 50L,
+      21L, NA_integer_, 18L,         24L, 60L,
+      24L, 26L,         NA_integer_, 25L, 70L
+    ),
+    ncol = 5, byrow = TRUE,
+    dimnames = list(NULL, c("Open", "High", "Low", "Close", "Volume"))
+  ),
+  dates_6
+)
+res_ohlcv_i <- to.period(ohlcv_i, "months", name = NULL, na.rm = FALSE)
+exp_ohlcv_i <- xts(
+  matrix(
+    c(
+      10L, 16L,         9L,          15L, NA_integer_,
+      20L, NA_integer_, NA_integer_, 25L, 180L
+    ),
+    ncol = 5, byrow = TRUE,
+    dimnames = list(NULL, c("Open", "High", "Low", "Close", "Volume"))
+  ),
+  as.Date(c("2020-01-03", "2020-02-03"))
+)
+expect_identical(res_ohlcv_i, exp_ohlcv_i,
+                 info = "na.rm = FALSE propagates NA_integer_ per column for integer OHLCV")
+
+info_msg <- "integer Volume overflow warns and returns NA_integer_ unless NA is present"
+ohlcv_ovf <- ohlcv_i[1:3, ]
+ohlcv_ovf[, "Volume"] <- c(.Machine$integer.max, 1L, 0L)
+expect_warning(
+  res_ovf <- to.period(ohlcv_ovf, "months", name = NULL, na.rm = FALSE),
+  pattern = "integer overflow in Volume", fixed = TRUE,
+  info = info_msg
+)
+expect_identical(as.integer(res_ovf[, "Volume"]), NA_integer_, info = info_msg)
+
+ohlcv_neg_ovf <- ohlcv_i[1:3, ]
+ohlcv_neg_ovf[, "Volume"] <- c(-.Machine$integer.max, -1L, 0L)
+expect_warning(
+  res_neg_ovf <- to.period(ohlcv_neg_ovf, "months", name = NULL, na.rm = FALSE),
+  pattern = "integer overflow in Volume", fixed = TRUE,
+  info = info_msg
+)
+expect_identical(as.integer(res_neg_ovf[, "Volume"]), NA_integer_, info = info_msg)
+
+ohlcv_ovf_na <- ohlcv_i[1:3, ]
+ohlcv_ovf_na[, "Volume"] <- c(.Machine$integer.max, 1L, NA_integer_)
+expect_silent(
+  res_ovf_na <- to.period(ohlcv_ovf_na, "months", name = NULL, na.rm = FALSE),
+  info = info_msg
+)
+expect_identical(as.integer(res_ovf_na[, "Volume"]), NA_integer_, info = info_msg)
+
+info_msg <- "OHLC = FALSE respects na.rm = FALSE and na.rm = TRUE"
+res_noohlc_false <- to.period(xu, "months", OHLC = FALSE, na.rm = FALSE)
+expect_identical(
+  res_noohlc_false,
+  xu[c(3L, 6L, 9L, 12L, 15L), ],
+  info = info_msg
+)
+res_noohlc_true <- to.period(xu, "months", OHLC = FALSE, na.rm = TRUE)
+expect_identical(
+  res_noohlc_true,
+  na.omit(xu)[c(2L, 4L, 6L, 9L), ],
+  info = info_msg
+)
+
+info_msg <- "all-NA input errors when na.rm removes all rows and succeeds when na.rm = FALSE"
+x_all_na <- xts(c(NA_real_, NA_real_), as.Date(c("2020-01-01", "2020-01-02")))
+expect_warning(
+  expect_error(to.period(x_all_na, "months"),
+               pattern = "contains no data", fixed = TRUE,
+               info = info_msg),
+  pattern = "missing values removed from data", fixed = TRUE,
+  info = info_msg
+)
+expect_error(
+  withCallingHandlers(
+    to.period(x_all_na, "months", na.rm = TRUE),
+    warning = function(w) stop("unexpected warning: ", conditionMessage(w))
+  ),
+  pattern = "contains no data", fixed = TRUE,
+  info = info_msg
+)
+res_all_na <- to.period(x_all_na, "months", name = NULL, na.rm = FALSE)
+expect_identical(
+  res_all_na,
+  xts(matrix(NA_real_, nrow = 1, ncol = 4,
+             dimnames = list(NULL, c("Open", "High", "Low", "Close"))),
+      as.Date("2020-01-02")),
+  info = info_msg
+)
+
+expect_identical(
+  to.period(xu, c(0L, 3L, 6L, 9L, 12L, 15L), name = NULL, na.rm = FALSE),
+  exp_u,
+  info = "na.rm = FALSE works with custom endpoints"
+)
+
+info_msg <- "to.monthly() forwards na.rm"
+expect_silent(res_mo_false <- to.monthly(xu, name = NULL, na.rm = FALSE), info = info_msg)
+expect_identical(coredata(res_mo_false), coredata(exp_u), info = info_msg)
+expect_silent(res_mo_true <- to.monthly(xu, name = NULL, na.rm = TRUE), info = info_msg)
+expect_warning(res_mo_null <- to.monthly(xu, name = NULL),
+               pattern = "missing values removed from data", fixed = TRUE,
+               info = info_msg)
+expect_identical(res_mo_true, res_mo_null, info = info_msg)
+
+info_msg <- "na.rm = FALSE preserves matrix class and propagates NA"
+m_na <- sample_matrix
+m_na[2, "High"] <- NA_real_
+exp_mat <- to.monthly(sample_matrix, name = "m_na")
+exp_mat[1, "m_na.High"] <- NA_real_
+expect_silent(res_mat <- to.monthly(m_na, na.rm = FALSE), info = info_msg)
+expect_identical(res_mat, exp_mat, info = info_msg)

@@ -44,18 +44,43 @@
     Repeat for next endpoint
 */
 
+#include <limits.h>
 #include <R.h>
 #include <Rinternals.h>
 /*#include <Rdefines.h>*/
 #include "xts.h"
 
-#ifndef MAX
-#define MAX(a,b) (a > b ? a : b)
-#endif
+static inline int max_int(int a, int b)
+{
+  if (a == NA_INTEGER || b == NA_INTEGER) {
+    return NA_INTEGER;
+  }
+  return a > b ? a : b;
+}
 
-#ifndef MIN
-#define MIN(a,b) (a < b ? a : b)
-#endif
+static inline int min_int(int a, int b)
+{
+  if (a == NA_INTEGER || b == NA_INTEGER) {
+    return NA_INTEGER;
+  }
+  return a < b ? a : b;
+}
+
+static inline double max_real(double a, double b)
+{
+  if (ISNAN(a) || ISNAN(b)) {
+    return (ISNA(a) || ISNA(b)) ? NA_REAL : R_NaN;
+  }
+  return a > b ? a : b;
+}
+
+static inline double min_real(double a, double b)
+{
+  if (ISNAN(a) || ISNAN(b)) {
+    return (ISNA(a) || ISNA(b)) ? NA_REAL : R_NaN;
+  }
+  return a < b ? a : b;
+}
 
 SEXP toPeriod(SEXP x, SEXP endpoints, SEXP hasVolume, SEXP whichVolume, SEXP hasAdjusted, SEXP first, SEXP colnames)
 {
@@ -90,30 +115,31 @@ SEXP toPeriod(SEXP x, SEXP endpoints, SEXP hasVolume, SEXP whichVolume, SEXP has
 
   int _FIRST = (INTEGER(first)[0]);
   int *ohlc_int   = NULL,
-      *result_int = NULL,
-      *x_int      = NULL;
+      *result_int = NULL;
+  const int *x_int = NULL;
   double *ohlc_real   = NULL,
-         *result_real = NULL,
-         *x_real      = NULL;
+         *result_real = NULL;
+  const double *x_real = NULL;
 
   switch(mode) {
     case INTSXP:
       ohlc_int = INTEGER(ohlc);
       result_int = INTEGER(result);
-      x_int    = INTEGER(x);
+      x_int    = INTEGER_RO(x);
       break;
     case REALSXP:
       ohlc_real = REAL(ohlc);
       result_real = REAL(result);
-      x_real    = REAL(x);
+      x_real    = REAL_RO(x);
       break;
     default:
       error("unsupported type");
    }
    
-  int *_endpoints  = INTEGER(endpoints);
+  const int *_endpoints = INTEGER_RO(endpoints);
   int _hasAdjusted = INTEGER(hasAdjusted)[0]; 
   int _hasVolume   = INTEGER(hasVolume)[0]; 
+  int int_overflow = 0;
 
   /* volume column number */
   Vo = _hasVolume ? asInteger(whichVolume)-1 : 0;
@@ -124,10 +150,10 @@ SEXP toPeriod(SEXP x, SEXP endpoints, SEXP hasVolume, SEXP whichVolume, SEXP has
     if(_FIRST) {
       switch(index_mode) {
         case INTSXP:
-          INTEGER(newindex)[i] = INTEGER(xindex)[j];
+          INTEGER(newindex)[i] = INTEGER_RO(xindex)[j];
           break;
         case REALSXP:
-          REAL(newindex)[i] = REAL(xindex)[j];
+          REAL(newindex)[i] = REAL_RO(xindex)[j];
           break;
       }
     }
@@ -137,8 +163,6 @@ SEXP toPeriod(SEXP x, SEXP endpoints, SEXP hasVolume, SEXP whichVolume, SEXP has
         ohlc_int[0] = x_int[j];                                 /* Op */
         ohlc_int[1] = x_int[j + Hi*nrx];                        /* Hi */
         ohlc_int[2] = x_int[j + Lo*nrx];                        /* Lo */
-        if(_hasVolume)
-          ohlc_int[4] = (int)0;                                 /* Vo */
         break;
       case REALSXP:
         ohlc_real[0] = x_real[j];                               /* Op */
@@ -152,19 +176,39 @@ SEXP toPeriod(SEXP x, SEXP endpoints, SEXP hasVolume, SEXP whichVolume, SEXP has
     // set the High, Low, and Volume
     switch(mode) {
       case INTSXP:
-        for( ; j < _endpoints[i+1]; j++) {
-          ohlc_int[1] = MAX(ohlc_int[1], x_int[j + Hi*nrx]);    /* HI */
-          ohlc_int[2] = MIN(ohlc_int[2], x_int[j + Lo*nrx]);    /* LO */
-          if(_hasVolume)
-            ohlc_int[4] = ohlc_int[4] + x_int[j + Vo*nrx];      /* VO */
+        {
+          double vo_sum = 0.0;
+          int vo_na = 0;
+          for( ; j < _endpoints[i+1]; j++) {
+            ohlc_int[1] = max_int(ohlc_int[1], x_int[j + Hi*nrx]);    /* HI */
+            ohlc_int[2] = min_int(ohlc_int[2], x_int[j + Lo*nrx]);    /* LO */
+            if(_hasVolume) {
+              int v = x_int[j + Vo*nrx];
+              if (v == NA_INTEGER) {
+                vo_na = 1;
+              } else {
+                vo_sum += (double)v;
+              }
+            }
+          }
+          if(_hasVolume) {
+            if (vo_na) {
+              ohlc_int[4] = NA_INTEGER;
+            } else if (vo_sum > INT_MAX || vo_sum <= NA_INTEGER) {
+              ohlc_int[4] = NA_INTEGER;
+              int_overflow = 1;
+            } else {
+              ohlc_int[4] = (int)vo_sum;
+            }
+          }
         }
         break;
       case REALSXP:
         for( ; j < _endpoints[i+1]; j++) {
-          ohlc_real[1] = MAX(ohlc_real[1], x_real[j + Hi*nrx]); /* HI */
-          ohlc_real[2] = MIN(ohlc_real[2], x_real[j + Lo*nrx]); /* LO */
+          ohlc_real[1] = max_real(ohlc_real[1], x_real[j + Hi*nrx]); /* HI */
+          ohlc_real[2] = min_real(ohlc_real[2], x_real[j + Lo*nrx]); /* LO */
           if(_hasVolume) {
-            ohlc_real[4] = ohlc_real[4] + x_real[j + Vo*nrx];   /* VO */
+            ohlc_real[4] = ohlc_real[4] + x_real[j + Vo*nrx];        /* VO */
           }
         }
         break;
@@ -189,10 +233,10 @@ SEXP toPeriod(SEXP x, SEXP endpoints, SEXP hasVolume, SEXP whichVolume, SEXP has
     if(!_FIRST) {  /* index at last position */
       switch(index_mode) {
         case INTSXP:
-          INTEGER(newindex)[i] = INTEGER(xindex)[j];
+          INTEGER(newindex)[i] = INTEGER_RO(xindex)[j];
           break;
         case REALSXP:
-          REAL(newindex)[i] = REAL(xindex)[j];
+          REAL(newindex)[i] = REAL_RO(xindex)[j];
           break;
       }
     }
@@ -276,6 +320,9 @@ SEXP toPeriod(SEXP x, SEXP endpoints, SEXP hasVolume, SEXP whichVolume, SEXP has
   copy_xtsAttributes(x, result);
   copy_xtsCoreAttributes(x, result);
 
+  if (int_overflow) {
+    warning("integer overflow in Volume; consider converting to numeric");
+  }
   UNPROTECT(P);
   return result;
 }

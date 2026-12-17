@@ -56,6 +56,10 @@
 #' a time component into one with just a date index, since the time component
 #' is often of little value in lower frequency series.
 #' 
+#' When `na.rm = FALSE` and `OHLC = TRUE`, `NA` values propagate in `High`,
+#' `Low`, and `Volume`, while `Open`, `Close`, and `Adjusted` reflect the first
+#' or last observation of each period.
+#' 
 #' @param x A univariate or OHLC type time-series object.
 #' @param period Period to convert to. See details.
 #' @param indexAt Convert final index to new class or date. See details.
@@ -65,6 +69,9 @@
 #' @param name Override column names?
 #' @param OHLC Should an OHLC object be returned? (only `OHLC = TRUE`
 #'   currently supported)
+#' @param na.rm Should missing values be removed via [stats::na.omit()] before
+#'   aggregation? `NULL` (the default) removes them with a warning; `TRUE`
+#'   removes them silently; `FALSE` retains them. See details.
 #' @param \dots Additional arguments.
 #' 
 #' @return An object of the original type, with new periodicity.
@@ -107,7 +114,13 @@
 #' str(to.monthly(samplexts))
 #' str(to.monthly(sample_matrix))
 #' 
-to.period <- to_period <- function(x, period='months', k=1, indexAt=NULL, name=NULL, OHLC=TRUE, ...) {
+#' # Handling missing values with na.rm
+#' sample_na <- samplexts
+#' sample_na[2, c("Open", "High")] <- NA
+#' to.monthly(sample_na, na.rm = TRUE)   # remove rows with NA silently
+#' to.monthly(sample_na, na.rm = FALSE)  # Open uses row 1; High becomes NA
+#' 
+to.period <- to_period <- function(x, period='months', k=1, indexAt=NULL, name=NULL, OHLC=TRUE, na.rm=NULL, ...) {
   if(missing(name)) name <- deparse(substitute(x))
 
   xo <- x
@@ -116,9 +129,15 @@ to.period <- to_period <- function(x, period='months', k=1, indexAt=NULL, name=N
   if(NROW(x)==0 || NCOL(x)==0)
     stop(sQuote("x")," contains no data")
 
-  if(any(is.na(x))) {
+  if(!is.null(na.rm) && (!is.logical(na.rm) || length(na.rm) != 1L || is.na(na.rm)))
+    stop("'na.rm' must be NULL, TRUE, or FALSE")
+
+  if((is.null(na.rm) || na.rm) && anyNA(x)) {
     x <- na.omit(x)
-    warning("missing values removed from data")
+    if(is.null(na.rm))
+      warning("missing values removed from data")
+    if(NROW(x)==0)
+      stop(sQuote("x")," contains no data")
   }
 
   if(is.character(period)) {
